@@ -1,5 +1,4 @@
 import Head from "next/head";
-import Image from "next/image";
 import Navbar from "@/components/Navbar";
 const currentYear = new Date().getFullYear();
 const currentAge = currentYear - 2002;
@@ -15,16 +14,6 @@ export default function Home() {
       <Navbar />
       <div className="Hero">
         <div className="row">
-          <div className="col w-100 d-block d-lg-inline">
-            <Image
-              src="/joshua-edo.jpg"
-              width={3019}
-              height={3011}
-              alt="joshua edo"
-              className="hero--img"
-              priority
-            />
-          </div>
           <div className="col w-100 d-block d-lg-inline">
             <blockquote className="quote">
               <i>
