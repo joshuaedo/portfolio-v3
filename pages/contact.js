@@ -85,7 +85,7 @@ export default function Contact() {
               <a href="https://www.linkedin.com/in/joshuaedo">
                 <i className="fab fa-linkedin icons"></i>
               </a>
-              <a href="https://twitter.com/Thegr8joshua">
+              <a href="https://x.com/j0shuaedo">
                 <i className="fab fa-twitter icons"></i>
               </a>
               <a href="https://www.instagram.com/edo_joshua">

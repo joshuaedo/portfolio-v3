@@ -6,8 +6,6 @@ export default function Document() {
     <Html lang="en">
       <Head>
         <meta name="robots" content="noindex" />
-        <link rel="apple-touch-icon" href="%PUBLIC_URL%/logo192.png" />
-        <link rel="manifest" href="%PUBLIC_URL%/manifest.json" />
         <link rel="preconnect" href="https://fonts.googleapis.com" />
         <link rel="preconnect" href="https://fonts.gstatic.com" />
         <link
@@ -20,7 +18,7 @@ export default function Document() {
         />
         <link
           rel="stylesheet"
-          href="https://use.fontawesome.com/releases/v5.11.2/css/all.css"
+          href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/5.11.2/css/all.min.css"
         />
         <link rel="icon" href="/favicon.ico" />
       </Head>
