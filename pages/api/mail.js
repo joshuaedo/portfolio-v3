@@ -7,6 +7,28 @@ const CONTACT_MESSAGE_FIELDS = {
   message: { label: "Message", max: 5000 },
 };
 
+// At most 3 messages per visitor every 10 minutes. The count lives in this
+// server's memory, so it slows down floods but is not a hard guarantee.
+const LIMIT = 3;
+const WINDOW_MS = 10 * 60 * 1000;
+const recentSends = new Map();
+
+const isOverLimit = (req) => {
+  const now = Date.now();
+  for (const [key, times] of recentSends) {
+    if (now - times[times.length - 1] > WINDOW_MS) recentSends.delete(key);
+  }
+  const visitor = String(
+    req.headers["x-real-ip"] || req.socket?.remoteAddress || "unknown"
+  );
+  const times = (recentSends.get(visitor) || []).filter(
+    (time) => now - time < WINDOW_MS
+  );
+  if (times.length >= LIMIT) return true;
+  recentSends.set(visitor, [...times, now]);
+  return false;
+};
+
 const escapeHtml = (text) =>
   text.replace(
     /[&<>"']/g,
@@ -53,6 +75,10 @@ const handler = async (req, res) => {
   const data = readContactForm(req.body);
   if (!data) {
     return res.status(400).json({ message: "Please check the form" });
+  }
+
+  if (isOverLimit(req)) {
+    return res.status(429).json({ message: "Too many messages. Try again later" });
   }
 
   try {
