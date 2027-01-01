@@ -1,19 +1,42 @@
 import { mailOptions, transporter } from "../../lib/nodemailer";
 
+// What the form sends, and the most we accept for each part
 const CONTACT_MESSAGE_FIELDS = {
-  name: "Name",
-  email: "Email",
-  message: "Message",
+  name: { label: "Name", max: 100 },
+  email: { label: "Email", max: 200 },
+  message: { label: "Message", max: 5000 },
+};
+
+const escapeHtml = (text) =>
+  text.replace(
+    /[&<>"']/g,
+    (c) =>
+      ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c])
+  );
+
+// Keeps only the known fields, as plain text. Returns null if any is missing,
+// too long, or not text.
+const readContactForm = (body) => {
+  const data = {};
+  for (const [key, { max }] of Object.entries(CONTACT_MESSAGE_FIELDS)) {
+    const value = body?.[key];
+    if (typeof value !== "string" || !value.trim() || value.length > max) {
+      return null;
+    }
+    data[key] = value.trim();
+  }
+  return /^[^\s@<>,;]+@[^\s@<>,;]+\.[^\s@<>,;]+$/.test(data.email) ? data : null;
 };
 
 const generateEmailContent = (data) => {
-  const stringData = Object.entries(data).reduce(
-    (str, [key, val]) =>
-      (str += `${CONTACT_MESSAGE_FIELDS[key]}: \n${val} \n \n`),
+  const fields = Object.entries(CONTACT_MESSAGE_FIELDS);
+  const stringData = fields.reduce(
+    (str, [key, { label }]) => (str += `${label}: \n${data[key]} \n \n`),
     ""
   );
-  const htmlData = Object.entries(data).reduce((str, [key, val]) => {
-    return (str += `<h3 class="form-heading" align="left">${CONTACT_MESSAGE_FIELDS[key]}</h3><p class="form-answer" align="left">${val}</p>`);
+  const htmlData = fields.reduce((str, [key, { label }]) => {
+    const value = escapeHtml(data[key]).replace(/\r?\n/g, "<br>");
+    return (str += `<h3 class="form-heading" align="left">${label}</h3><p class="form-answer" align="left">${value}</p>`);
   }, "");
 
   return {
@@ -23,22 +46,27 @@ const generateEmailContent = (data) => {
 };
 
 const handler = async (req, res) => {
-  if (req.method === "POST") {
-    const data = req.body;
-
-    try {
-      await transporter.sendMail({
-        ...mailOptions,
-        ...generateEmailContent(data),
-        subject: data.subject,
-      });
-
-      return res.status(200).json({ success: true });
-    } catch (err) {
-      console.log(err);
-      return res.status(400).json({ message: err.message });
-    }
+  if (req.method !== "POST") {
+    return res.status(400).json({ message: "Bad request" });
   }
-  return res.status(400).json({ message: "Bad request" });
+
+  const data = readContactForm(req.body);
+  if (!data) {
+    return res.status(400).json({ message: "Please check the form" });
+  }
+
+  try {
+    await transporter.sendMail({
+      ...mailOptions,
+      ...generateEmailContent(data),
+      replyTo: data.email,
+      subject: `New message from ${data.name.replace(/\s+/g, " ")}`,
+    });
+
+    return res.status(200).json({ success: true });
+  } catch (err) {
+    console.error(err);
+    return res.status(502).json({ message: "Could not send the message" });
+  }
 };
 export default handler;
